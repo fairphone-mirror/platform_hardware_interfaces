@@ -20,12 +20,13 @@
 #include <android/hardware/nfc/1.0/INfc.h>
 #include <android/hardware/nfc/1.0/INfcClientCallback.h>
 #include <android/hardware/nfc/1.0/types.h>
-#include <gtest/gtest.h>
 #include <hardware/nfc.h>
-#include <hidl/GtestPrinter.h>
-#include <hidl/ServiceManagement.h>
 
 #include <VtsHalHidlTargetCallbackBase.h>
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+#include <VtsHalHidlTargetTestBase.h>
+#include <VtsHalHidlTargetTestEnvBase.h>
+/* MODIFIED-END by zhangjie,BUG-10277814*/
 
 using ::android::hardware::nfc::V1_0::INfc;
 using ::android::hardware::nfc::V1_0::INfcClientCallback;
@@ -95,11 +96,28 @@ class NfcClientCallback
     };
 };
 
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+// Test environment for Nfc HIDL HAL.
+class NfcHidlEnvironment : public ::testing::VtsHalHidlTargetTestEnvBase {
+ public:
+  // get the test environment singleton
+  static NfcHidlEnvironment* Instance() {
+    static NfcHidlEnvironment* instance = new NfcHidlEnvironment;
+    return instance;
+  }
+
+  virtual void registerTestServices() override { registerTestService<INfc>(); }
+ private:
+  NfcHidlEnvironment() {}
+};
+
 // The main test class for NFC HIDL HAL.
-class NfcHidlTest : public ::testing::TestWithParam<std::string> {
+class NfcHidlTest : public ::testing::VtsHalHidlTargetTestBase {
  public:
   virtual void SetUp() override {
-    nfc_ = INfc::getService(GetParam());
+    nfc_ = ::testing::VtsHalHidlTargetTestBase::getService<INfc>(
+        NfcHidlEnvironment::Instance()->getServiceName<INfc>());
+        /* MODIFIED-END by zhangjie,BUG-10277814*/
     ASSERT_NE(nfc_, nullptr);
 
     nfc_cb_ = new NfcClientCallback();
@@ -172,7 +190,7 @@ class NfcHidlTest : public ::testing::TestWithParam<std::string> {
  * Since open and close calls are a part of SetUp() and TearDown(),
  * the function definition is intentionally kept empty
  */
-TEST_P(NfcHidlTest, OpenAndClose) {}
+TEST_F(NfcHidlTest, OpenAndClose) {} // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
 
 /*
  * WriteCoreReset:
@@ -180,7 +198,7 @@ TEST_P(NfcHidlTest, OpenAndClose) {}
  * Waits for CORE_RESET_RSP
  * Checks the status, version number and configuration status
  */
-TEST_P(NfcHidlTest, WriteCoreReset) {
+TEST_F(NfcHidlTest, WriteCoreReset) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   std::vector<uint8_t> cmd = CORE_RESET_CMD;
   NfcData data = cmd;
   EXPECT_EQ(data.size(), nfc_->write(data));
@@ -215,7 +233,7 @@ TEST_P(NfcHidlTest, WriteCoreReset) {
  * Waits for CORE_RESET_RSP
  * Checks the status, version number and configuration status
  */
-TEST_P(NfcHidlTest, WriteCoreResetConfigReset) {
+TEST_F(NfcHidlTest, WriteCoreResetConfigReset) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   std::vector<uint8_t> cmd = CORE_RESET_CMD_CONFIG_RESET;
   NfcData data = cmd;
   EXPECT_EQ(data.size(), nfc_->write(data));
@@ -250,7 +268,7 @@ TEST_P(NfcHidlTest, WriteCoreResetConfigReset) {
  * Waits for response
  * Checks SYNTAX_ERROR status
  */
-TEST_P(NfcHidlTest, WriteInvalidCommand) {
+TEST_F(NfcHidlTest, WriteInvalidCommand) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   // Send an Error Command
   std::vector<uint8_t> cmd = INVALID_COMMAND;
   NfcData data = cmd;
@@ -271,7 +289,7 @@ TEST_P(NfcHidlTest, WriteInvalidCommand) {
  * Send CORE_CONN_CREATE_CMD for loop-back mode
  * Check the response
  */
-TEST_P(NfcHidlTest, WriteInvalidAndThenValidCommand) {
+TEST_F(NfcHidlTest, WriteInvalidAndThenValidCommand) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
     std::vector<uint8_t> cmd = CORE_RESET_CMD;
     NfcData data = cmd;
     EXPECT_EQ(data.size(), nfc_->write(data));
@@ -335,7 +353,7 @@ TEST_P(NfcHidlTest, WriteInvalidAndThenValidCommand) {
  * Checks the data received
  * Repeat to send total of 1Mb data
  */
-TEST_P(NfcHidlTest, Bandwidth) {
+TEST_F(NfcHidlTest, Bandwidth) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
     std::vector<uint8_t> cmd = CORE_RESET_CMD;
     NfcData data = cmd;
     EXPECT_EQ(data.size(), nfc_->write(data));
@@ -423,7 +441,7 @@ TEST_P(NfcHidlTest, Bandwidth) {
  * Waits for NfcEvent.OPEN_CPLT
  * Checks status
  */
-TEST_P(NfcHidlTest, PowerCycle) {
+TEST_F(NfcHidlTest, PowerCycle) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->powerCycle());
   // Wait for NfcEvent.OPEN_CPLT
   auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -437,7 +455,7 @@ TEST_P(NfcHidlTest, PowerCycle) {
  * Calls powerCycle() after close()
  * Checks status
  */
-TEST_P(NfcHidlTest, PowerCycleAfterClose) {
+TEST_F(NfcHidlTest, PowerCycleAfterClose) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->close());
   // Wait for CLOSE_CPLT event
   auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -460,7 +478,7 @@ TEST_P(NfcHidlTest, PowerCycleAfterClose) {
  * Calls coreInitialized() with different data
  * Waits for NfcEvent.POST_INIT_CPLT
  */
-TEST_P(NfcHidlTest, CoreInitialized) {
+TEST_F(NfcHidlTest, CoreInitialized) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   NfcData data;
   data.resize(1);
   // These parameters might lead to device specific proprietary behavior
@@ -487,7 +505,7 @@ TEST_P(NfcHidlTest, CoreInitialized) {
  * Calls controlGranted()
  * Checks the return value
  */
-TEST_P(NfcHidlTest, ControlGranted) {
+TEST_F(NfcHidlTest, ControlGranted) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->controlGranted());
 }
 
@@ -496,7 +514,7 @@ TEST_P(NfcHidlTest, ControlGranted) {
  * Call controlGranted() after close
  * Checks the return value
  */
-TEST_P(NfcHidlTest, ControlGrantedAfterClose) {
+TEST_F(NfcHidlTest, ControlGrantedAfterClose) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->close());
   // Wait for CLOSE_CPLT event
   auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -518,7 +536,7 @@ TEST_P(NfcHidlTest, ControlGrantedAfterClose) {
  * Calls prediscover()
  * Checks the return value
  */
-TEST_P(NfcHidlTest, PreDiscover) {
+TEST_F(NfcHidlTest, PreDiscover) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->prediscover());
 }
 
@@ -527,7 +545,7 @@ TEST_P(NfcHidlTest, PreDiscover) {
  * Call prediscover() after close
  * Checks the return value
  */
-TEST_P(NfcHidlTest, PreDiscoverAfterClose) {
+TEST_F(NfcHidlTest, PreDiscoverAfterClose) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->close());
   // Wait for CLOSE_CPLT event
   auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -550,7 +568,7 @@ TEST_P(NfcHidlTest, PreDiscoverAfterClose) {
  * Calls close() multiple times
  * Checks status
  */
-TEST_P(NfcHidlTest, CloseAfterClose) {
+TEST_F(NfcHidlTest, CloseAfterClose) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
   EXPECT_EQ(NfcStatus::OK, nfc_->close());
   // Wait for CLOSE_CPLT event
   auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -573,19 +591,17 @@ TEST_P(NfcHidlTest, CloseAfterClose) {
  * Calls open() multiple times
  * Checks status
  */
-TEST_P(NfcHidlTest, OpenAfterOpen) {
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+TEST_F(NfcHidlTest, OpenAfterOpen) {
   EXPECT_EQ(NfcStatus::OK, nfc_->open(nfc_cb_));
   EXPECT_EQ(NfcStatus::OK, nfc_->open(nfc_cb_));
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(NfcHidlTest);
-INSTANTIATE_TEST_SUITE_P(
-        PerInstance, NfcHidlTest,
-        testing::ValuesIn(android::hardware::getAllHalInstanceNames(INfc::descriptor)),
-        android::hardware::PrintInstanceNameToString);
-
 int main(int argc, char** argv) {
+  ::testing::AddGlobalTestEnvironment(NfcHidlEnvironment::Instance());
   ::testing::InitGoogleTest(&argc, argv);
+  NfcHidlEnvironment::Instance()->init(&argc, argv);
+  /* MODIFIED-END by zhangjie,BUG-10277814*/
 
   std::system("svc nfc disable"); /* Turn off NFC */
   sleep(5);
