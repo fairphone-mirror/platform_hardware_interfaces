@@ -21,12 +21,13 @@
 #include <android/hardware/nfc/1.1/INfc.h>
 #include <android/hardware/nfc/1.1/INfcClientCallback.h>
 #include <android/hardware/nfc/1.1/types.h>
-#include <gtest/gtest.h>
 #include <hardware/nfc.h>
-#include <hidl/GtestPrinter.h>
-#include <hidl/ServiceManagement.h>
 
 #include <VtsHalHidlTargetCallbackBase.h>
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+#include <VtsHalHidlTargetTestBase.h>
+#include <VtsHalHidlTargetTestEnvBase.h>
+/* MODIFIED-END by zhangjie,BUG-10277814*/
 
 using ::android::hardware::nfc::V1_1::INfc;
 using ::android::hardware::nfc::V1_1::INfcClientCallback;
@@ -84,11 +85,27 @@ class NfcClientCallback : public ::testing::VtsHalHidlTargetCallbackBase<NfcClie
     };
 };
 
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+// Test environment for Nfc HIDL HAL.
+class NfcHidlEnvironment : public ::testing::VtsHalHidlTargetTestEnvBase {
+   public:
+    // get the test environment singleton
+    static NfcHidlEnvironment* Instance() {
+        static NfcHidlEnvironment* instance = new NfcHidlEnvironment;
+        return instance;
+    }
+
+    virtual void registerTestServices() override { registerTestService<INfc>(); }
+   private:
+    NfcHidlEnvironment() {}
+};
+
 // The main test class for NFC HIDL HAL.
-class NfcHidlTest : public ::testing::TestWithParam<std::string> {
+class NfcHidlTest : public ::testing::VtsHalHidlTargetTestBase {
    public:
     virtual void SetUp() override {
-        nfc_ = INfc::getService(GetParam());
+        nfc_ = ::testing::VtsHalHidlTargetTestBase::getService<INfc>();
+        /* MODIFIED-END by zhangjie,BUG-10277814*/
         ASSERT_NE(nfc_, nullptr);
 
         nfc_cb_ = new NfcClientCallback();
@@ -138,7 +155,7 @@ class NfcHidlTest : public ::testing::TestWithParam<std::string> {
  * calls factoryReset()
  * checks status
  */
-TEST_P(NfcHidlTest, FactoryReset) {
+TEST_F(NfcHidlTest, FactoryReset) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
     nfc_->factoryReset();
 
     EXPECT_EQ(NfcStatus::OK, nfc_->close());
@@ -161,7 +178,7 @@ TEST_P(NfcHidlTest, FactoryReset) {
  * Makes an open call, waits for NfcEvent.OPEN_CPLT
  * Immediately calls closeforPowerOffCase() and waits for NfcEvent.CLOSE_CPLT
  */
-TEST_P(NfcHidlTest, OpenAndCloseForPowerOff) {
+TEST_F(NfcHidlTest, OpenAndCloseForPowerOff) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
     EXPECT_EQ(NfcStatus::OK, nfc_->closeForPowerOffCase());
     // Wait for CLOSE_CPLT event
     auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -182,7 +199,7 @@ TEST_P(NfcHidlTest, OpenAndCloseForPowerOff) {
  * Calls closeForPowerOffCase()
  * Calls close() - checks failed status
  */
-TEST_P(NfcHidlTest, CloseForPowerCaseOffAfterClose) {
+TEST_F(NfcHidlTest, CloseForPowerCaseOffAfterClose) { // MODIFIED by zhangjie, 2020-12-14,BUG-10277814
     EXPECT_EQ(NfcStatus::OK, nfc_->closeForPowerOffCase());
     // Wait for CLOSE_CPLT event
     auto res = nfc_cb_->WaitForCallback(kCallbackNameSendEvent);
@@ -205,19 +222,18 @@ TEST_P(NfcHidlTest, CloseForPowerCaseOffAfterClose) {
  * Calls getConfig()
  * checks if fields in NfcConfig are populated correctly
  */
-TEST_P(NfcHidlTest, GetConfig) {
+/* MODIFIED-BEGIN by zhangjie, 2020-12-14,BUG-10277814*/
+TEST_F(NfcHidlTest, GetConfig) {
     nfc_->getConfig([](NfcConfig config) {
         EXPECT_GE(config.maxIsoDepTransceiveLength, MIN_ISO_DEP_TRANSCEIVE_LENGTH);
     });
 }
 
-INSTANTIATE_TEST_SUITE_P(
-        PerInstance, NfcHidlTest,
-        testing::ValuesIn(android::hardware::getAllHalInstanceNames(INfc::descriptor)),
-        android::hardware::PrintInstanceNameToString);
-
 int main(int argc, char** argv) {
+    ::testing::AddGlobalTestEnvironment(NfcHidlEnvironment::Instance());
     ::testing::InitGoogleTest(&argc, argv);
+    NfcHidlEnvironment::Instance()->init(&argc, argv);
+    /* MODIFIED-END by zhangjie,BUG-10277814*/
 
     std::system("svc nfc disable"); /* Turn off NFC */
     sleep(5);
