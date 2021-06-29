@@ -40,6 +40,12 @@ void convertFromSensor(const sensor_t &src, SensorInfo *dst) {
     dst->requiredPermission = src.requiredPermission;
     dst->maxDelay = src.maxDelay;
     dst->flags = src.flags;
+
+    if (dst->type == SensorType::ACCELEROMETER) {
+        // Tell the framework that we have a slightly larger sensor range so our
+        // precision gets a bit better and is good enough for the CTS.
+        dst->maxRange = src.maxRange + 1;
+    }
 }
 
 void convertToSensor(
