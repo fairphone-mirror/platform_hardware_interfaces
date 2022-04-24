@@ -24,6 +24,8 @@
 
 #include <inttypes.h>
 #include <unistd.h>
+#include <dlfcn.h>
+#include <cutils/properties.h>
 
 namespace android {
 namespace hardware {
@@ -211,11 +213,44 @@ IBiometricsFingerprint* BiometricsFingerprint::getInstance() {
     return sInstance;
 }
 
+void readVendorChipID(void){
+    int err = 0;
+    char *pFinaFpHalPath = (char *)"/vendor/lib64/hw/fpsensor_fingerprint.default.so";
+    void* lib_handle_ = dlopen(pFinaFpHalPath, RTLD_NOW);
+    if(lib_handle_ == NULL){
+          ALOGE(" dlopen failed can't find hal so: %s\n",pFinaFpHalPath);
+    }
+    int (*factory_init)(void) = (int (*)(void))dlsym(lib_handle_, "factory_init");
+    int (*get_hw_id)(void) = (int (*)(void))dlsym(lib_handle_, "get_hw_id");
+    int (*factory_exit)(void) = (int (*)(void))dlsym(lib_handle_, "factory_exit");
+    if(factory_init == NULL || factory_exit == NULL || get_hw_id == NULL) {
+            ALOGE(" dlopen can't get funcptr\n");
+    } else {
+        if(factory_init() == 0){
+            char versionStr[10] = {'\0'};
+            err = get_hw_id();
+            ALOGD(" get_hw_id result = %d\n",err);
+            factory_exit();
+            if(err > 0) {
+               snprintf(versionStr, 10, "%x", err);
+            } else {
+               snprintf(versionStr, 10, "%x", 0);
+            }
+            property_set("vendor.t2m.fingerprint.chipid", versionStr);
+        } else {
+            ALOGE(" factory_init fail\n");
+        }
+    }
+}
+
 fingerprint_device_t* BiometricsFingerprint::openHal() {
     int err;
     const hw_module_t *hw_mdl = nullptr;
+
+    readVendorChipID();
+
     ALOGD("Opening fingerprint hal library...");
-    if (0 != (err = hw_get_module(FINGERPRINT_HARDWARE_MODULE_ID, &hw_mdl))) {
+    if (0 != (err = hw_get_module("fpsensor_fingerprint", &hw_mdl))) {
         ALOGE("Can't open fingerprint HW Module, error: %d", err);
         return nullptr;
     }
@@ -253,7 +288,6 @@ fingerprint_device_t* BiometricsFingerprint::openHal() {
         ALOGE("Can't register fingerprint module callback, error: %d", err);
         return nullptr;
     }
-
     return fp_device;
 }
 
