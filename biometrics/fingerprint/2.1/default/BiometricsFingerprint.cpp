@@ -257,6 +257,53 @@ fingerprint_device_t* BiometricsFingerprint::openHal() {
     return fp_device;
 }
 
+namespace {
+
+struct notified_fingerprint {
+    notified_fingerprint()
+        : devId{ 0 }
+        , msg{ nullptr }
+        , fp{}
+    {
+    }
+    uint64_t devId;
+    const fingerprint_msg_t *msg;
+    fingerprint_enumerated_t fp;
+};
+
+// Helper for fixing up same fingerprint enumerated twice
+//
+// The FP3 fingerprint device implementation and enumerates the last fingerprint
+// in the list twice. The Android framework does not expect this, considers it
+// as "unknown" for second enumeration and discards it.
+//
+// Discard duplicated messages. To be on the safe side, compare all information
+// (and data pointers) we have.
+bool is_same_fingerprint_as_last_enumerate(
+    const uint64_t devId,
+    const fingerprint_msg_t *msg,
+    const fingerprint_enumerated_t fp)
+{
+    static notified_fingerprint last_fingerprint{};
+
+    const bool is_same =
+        devId == last_fingerprint.devId
+        && msg == last_fingerprint.msg
+        && fp.finger.gid == last_fingerprint.fp.finger.gid
+        && fp.finger.fid == last_fingerprint.fp.finger.fid
+        && fp.remaining_templates == last_fingerprint.fp.remaining_templates;
+
+    last_fingerprint.devId = devId;
+    last_fingerprint.msg = msg;
+    last_fingerprint.fp.finger.gid = fp.finger.gid;
+    last_fingerprint.fp.finger.fid = fp.finger.fid;
+    last_fingerprint.fp.remaining_templates = fp.remaining_templates;
+
+    return is_same;
+}
+
+}
+
 void BiometricsFingerprint::notify(const fingerprint_msg_t *msg) {
     BiometricsFingerprint* thisPtr = static_cast<BiometricsFingerprint*>(
             BiometricsFingerprint::getInstance());
@@ -340,6 +387,10 @@ void BiometricsFingerprint::notify(const fingerprint_msg_t *msg) {
                 msg->data.enumerated.finger.fid,
                 msg->data.enumerated.finger.gid,
                 msg->data.enumerated.remaining_templates);
+            if (is_same_fingerprint_as_last_enumerate(devId, msg, msg->data.enumerated)) {
+                ALOGW("Fingerprint device enumerated same fingerprint again. Dropping event.");
+                break;
+            }
             if (!thisPtr->mClientCallback->onEnumerate(devId,
                     msg->data.enumerated.finger.fid,
                     msg->data.enumerated.finger.gid,
