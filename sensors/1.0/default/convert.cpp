@@ -41,7 +41,7 @@ void convertFromSensor(const sensor_t &src, SensorInfo *dst) {
     dst->maxDelay = src.maxDelay;
     dst->flags = src.flags;
 }
-
+ 
 void convertToSensor(
         const ::android::hardware::sensors::V1_0::SensorInfo &src,
         sensor_t *dst) {
@@ -126,11 +126,17 @@ void convertFromSensorEvent(const sensors_event_t &src, Event *dst) {
             break;
         }
 
+	case SensorType::PROXIMITY:
+	{
+          dst->u.data[0] = src.data[0];
+          dst->u.data[1] = src.data[1];
+          break;
+        }
+
         case SensorType::DEVICE_ORIENTATION:
         case SensorType::LIGHT:
         case SensorType::PRESSURE:
         case SensorType::TEMPERATURE:
-        case SensorType::PROXIMITY:
         case SensorType::RELATIVE_HUMIDITY:
         case SensorType::AMBIENT_TEMPERATURE:
         case SensorType::SIGNIFICANT_MOTION:
@@ -258,11 +264,17 @@ void convertToSensorEvent(const Event &src, sensors_event_t *dst) {
             break;
         }
 
+	case SensorType::PROXIMITY:
+        {
+            dst->data[0] = src.u.data[0];
+            dst->data[1] = src.u.data[1];
+            break;
+        }
+
         case SensorType::DEVICE_ORIENTATION:
         case SensorType::LIGHT:
         case SensorType::PRESSURE:
         case SensorType::TEMPERATURE:
-        case SensorType::PROXIMITY:
         case SensorType::RELATIVE_HUMIDITY:
         case SensorType::AMBIENT_TEMPERATURE:
         case SensorType::SIGNIFICANT_MOTION:
