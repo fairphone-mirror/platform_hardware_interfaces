@@ -215,7 +215,7 @@ fingerprint_device_t* BiometricsFingerprint::openHal() {
     int err;
     const hw_module_t *hw_mdl = nullptr;
     ALOGE("Opening fingerprint hal library... target");
-    if (0 != (err = hw_get_module("libfingerprint.focaltech", &hw_mdl))) {
+    if (0 != (err = hw_get_module("fingerprint", &hw_mdl))) {
         ALOGE("Can't open fingerprint HW Module, error: %d", err);
         return nullptr;
     }
