@@ -132,9 +132,24 @@ void convertFromSensorEvent(const sensors_event_t &src, Event *dst) {
           dst->u.data[1] = src.data[1];
           break;
         }
-
-        case SensorType::DEVICE_ORIENTATION:
-        case SensorType::LIGHT:
+	
+	case SensorType::LIGHT:
+	/* add start by tianlang.zhou*/
+      {
+	  dst->u.data[0] = src.data[0];
+	  dst->u.data[1] = src.data[1];
+	  dst->u.data[2] = src.data[2];
+	  dst->u.data[3] = src.data[3];
+	  dst->u.data[4] = src.data[4];
+	  dst->u.data[5] = src.data[5];
+	  dst->u.data[6] = src.data[6];
+	  dst->u.data[7] = src.data[7];
+	 dst->u.data[8] = src.data[8];
+	 dst->u.data[9] = src.data[9];
+	  break;
+      }
+/* add end by tianlang.zhou*/
+        case SensorType::DEVICE_ORIENTATION:        
         case SensorType::PRESSURE:
         case SensorType::TEMPERATURE:
         case SensorType::RELATIVE_HUMIDITY:
@@ -272,9 +287,24 @@ void convertToSensorEvent(const Event &src, sensors_event_t *dst) {
             dst->data[1] = src.u.data[1];
             break;
         }
-
+	case SensorType::LIGHT:
+/* add start by tianlang.zhou*/
+      {
+            dst->data[0] = src.u.data[0];
+            dst->data[1] = src.u.data[1];
+            dst->data[2] = src.u.data[2];
+            dst->data[3] = src.u.data[3];
+            dst->data[4] = src.u.data[4];
+            dst->data[5] = src.u.data[5];
+            dst->data[6] = src.u.data[6];
+            dst->data[7] = src.u.data[7];
+	    dst->data[8] = src.u.data[8];
+            dst->data[9] = src.u.data[9];
+            break;
+      }
+/* add end by tianlang.zhou*/
+	
         case SensorType::DEVICE_ORIENTATION:
-        case SensorType::LIGHT:
         case SensorType::PRESSURE:
         case SensorType::TEMPERATURE:
         case SensorType::RELATIVE_HUMIDITY:
