@@ -146,6 +146,11 @@ void convertFromSensorEvent(const sensors_event_t &src, Event *dst) {
 	  dst->u.data[7] = src.data[7];
 	 dst->u.data[8] = src.data[8];
 	 dst->u.data[9] = src.data[9];
+	dst->u.data[10] = src.data[10];
+	dst->u.data[11] = src.data[11];
+	dst->u.data[12] = src.data[12];
+	dst->u.data[13] = src.data[13];
+	dst->u.data[14] = src.data[14];
 	  break;
       }
 /* add end by tianlang.zhou*/
@@ -298,6 +303,12 @@ void convertToSensorEvent(const Event &src, sensors_event_t *dst) {
             dst->data[7] = src.u.data[7];
 	    dst->data[8] = src.u.data[8];
             dst->data[9] = src.u.data[9];
+            dst->data[10] = src.u.data[10];
+            dst->data[11] = src.u.data[11];
+            dst->data[12] = src.u.data[12];
+            dst->data[13] = src.u.data[13];
+            dst->data[14] = src.u.data[14];
+
             break;
       }
 /* add end by tianlang.zhou*/
