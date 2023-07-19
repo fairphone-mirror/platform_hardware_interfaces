@@ -140,6 +140,17 @@ cc_library_shared {
     // proprietary library, we exclude this module from the vendor snapshot so
     // that it will be built from source as part of the vendor image build.
     exclude_from_vendor_snapshot: true,
+
+    cflags: [
+        "-Wno-error",
+        "-fno-omit-frame-pointer",
+        "-O0",
+        "-Wno-frame-larger-than="
+    ],
+    clang: true,
+    sanitize: {
+        address: true,
+    }
 }
 
 cc_defaults {
@@ -196,6 +207,16 @@ cc_binary {
     defaults: ["camera_service_defaults"],
     compile_multilib: "64",
     init_rc: ["android.hardware.camera.provider@2.4-service_64.rc"],
+    cflags: [
+        "-Wno-error",
+        "-fno-omit-frame-pointer",
+        "-O0",
+        "-Wno-frame-larger-than="
+    ],
+    clang: true,
+    sanitize: {
+        address: true,
+    }
 }
 
 cc_binary {
