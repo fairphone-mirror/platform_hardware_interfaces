@@ -195,7 +195,6 @@ cc_binary {
     name: "android.hardware.camera.provider@2.4-service_64",
     defaults: ["camera_service_defaults"],
     compile_multilib: "64",
-    init_rc: ["android.hardware.camera.provider@2.4-service_64.rc"],
 }
 
 cc_binary {
